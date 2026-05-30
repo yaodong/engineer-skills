@@ -1,0 +1,17 @@
+{
+  "name": "atlassian",
+  "description": "Atlassian Cloud skills: JIRA tickets, Confluence pages, and Bitbucket pull requests — sharing scoped-token auth.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Yaodong Zhao",
+    "email": "yaodong.dev@gmail.com"
+  },
+  "keywords": [
+    "atlassian",
+    "jira",
+    "confluence",
+    "bitbucket",
+    "pull-requests",
+    "tickets"
+  ]
+}
