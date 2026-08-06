@@ -1,0 +1,36 @@
+{
+  "name": "engineer-skills",
+  "interface": {
+    "displayName": "Engineer Skills"
+  },
+  "plugins": [
+    {
+      "name": "engineer-skills",
+      "description": "Engineering skills for Atlassian, Jenkins, Conventional Commits, tldraw, and read/search/export/create/edit Google Docs workflows.",
+      "version": "0.1.0",
+      "source": {
+        "source": "url",
+        "url": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "superpowers",
+      "description": "Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques",
+      "version": "6.2.0",
+      "source": {
+        "source": "url",
+        "url": "./skills/superpowers"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

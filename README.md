@@ -1,39 +1,72 @@
 # Engineer Skills
 
-A [Claude Code](https://docs.claude.com/en/docs/claude-code) skills marketplace for engineering workflows, organized as plugins.
+A multi-agent engineering skills marketplace sharing the same
+[Agent Skills](https://agentskills.io) content across Claude, Cursor, and Codex.
 
-## Plugins
+## Included skills
 
-| Plugin | Description |
-|--------|-------------|
-| `atlassian` | Atlassian Cloud skills sharing scoped-token auth: `jira-tickets` (read, update, comment, transition, search JIRA tickets), `confluence-pages` (read, update, comment, reply, search wiki pages), and `bitbucket-pull-requests` (create, view, update, comment, merge PRs). |
-| `google-docs` | Read, search, export, and create/edit Google Docs via the `gws` Google Workspace CLI. |
-| `superpowers` | Third-party skills library by [Jesse Vincent (obra/superpowers)](https://github.com/obra/superpowers), vendored as a git submodule: TDD, debugging, planning, and collaboration workflows. |
+- `bitbucket-pull-requests` — create, view, update, comment on, and merge Bitbucket Cloud pull requests.
+- `jira-tickets` — read, update, comment on, transition, and search JIRA Cloud tickets.
+- `confluence-pages` — read, update, comment on, reply to, and search Confluence Cloud pages.
+- `google-docs` — read, search, export, and create/edit Google Docs with the `gws` CLI.
+- `jenkins` — list Jenkins jobs, inspect builds and logs, and trigger builds.
+- `conventional-commit` — write and validate Conventional Commit messages.
+- `tldraw-offline` — operate tldraw Desktop offline canvases.
+- `superpowers` — third-party workflow skills from [obra/superpowers](https://github.com/obra/superpowers), included unchanged as a git submodule.
+
+## Layout
+
+```
+.claude-plugin/                    # root Claude plugin and marketplace manifests
+.cursor-plugin/                    # root Cursor plugin and marketplace manifests
+.codex-plugin/                     # root Codex plugin manifest
+.agents/plugins/marketplace.json   # Codex marketplace
+skills/
+  bitbucket-pull-requests/
+  jira-tickets/
+  confluence-pages/
+  google-docs/
+  jenkins/
+  conventional-commit/
+  tldraw-offline/
+  superpowers/                     # external plugin repository (submodule)
+```
+
+Each authored skill contains its `SKILL.md` and any helpers, tests, or README
+directly under `skills/<skill>/`. Only root-level plugin manifests package the
+authored skills, using `"skills": "./skills/"`. The Superpowers submodule keeps
+its native layout and manifests unchanged.
 
 ## Installation
 
-This repo is a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`).
+`skills/superpowers` is a git submodule. Clone with
+`git clone --recurse-submodules <repo-url>`, or run `git submodule update --init`
+after a plain clone.
 
-> **Submodule note:** `superpowers` is a git submodule. Clone with
-> `git clone --recurse-submodules <repo-url>` (or run
-> `git submodule update --init` after a plain clone) so its skills are present.
+### Claude Code marketplace
 
-### From the marketplace
-
-Add the repo (by URL or local path), then install the plugins you want:
+Add the repository by URL or local path, then install either root plugin:
 
 ```
-/plugin marketplace add <repo-url>        # or ./engineer-skills for a local clone
-/plugin install atlassian@engineer-skills
-/plugin install google-docs@engineer-skills
+/plugin marketplace add <repo-url>
+/plugin install engineer-skills@engineer-skills
 /plugin install superpowers@engineer-skills
 ```
 
 ### Manual install
 
-Skip the marketplace and copy a skill's folder directly — Claude Code loads any
-`~/.claude/skills/<name>/SKILL.md`:
+Link or copy individual authored skills into an agent's discovery directory:
 
 ```
-cp -R atlassian/skills/jira-tickets ~/.claude/skills/jira-tickets
+ln -s ~/.config/agentic-engineering/skills/jira-tickets ~/.claude/skills/jira-tickets
+ln -s ~/.config/agentic-engineering/skills/jira-tickets ~/.cursor/skills/jira-tickets
+ln -s ~/.config/agentic-engineering/skills/jira-tickets ~/.agents/skills/jira-tickets
 ```
+
+## Development
+
+```sh
+bun test
+```
+
+`bun test` covers packaging integrity and a sensitive-data allowlist scan.

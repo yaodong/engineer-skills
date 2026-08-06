@@ -1,12 +1,8 @@
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.pytest_cache/
-
 # Skill runtime cache
 .cache.toml
+
+# Project-specific deny terms for the sensitive-data scan; never committed
+sensitive-terms.local
 
 # OS
 .DS_Store

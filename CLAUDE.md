@@ -1,53 +1,79 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding agents working with this repository.
 
 ## What this repo is
 
-A Claude Code **plugin marketplace** (`.claude-plugin/marketplace.json`). It's a collection of plugins; each plugin bundles one or more *skills*.
+A multi-agent plugin marketplace. One root `engineer-skills` plugin exposes all
+authored skills to Claude, Cursor, and Codex. The separate `superpowers` plugin
+is vendored unchanged as a git submodule.
 
 ## Layout
 
 ```
-.claude-plugin/marketplace.json   # lists every plugin (name, description, version, source path)
-<plugin>/
-  .claude-plugin/plugin.json       # plugin manifest — name/description must match the marketplace entry
-  skills/<skill>/                  # one directory per skill
-tests/test_plugin_integrity.py     # marketplace + SKILL.md spec guardrails
+.claude-plugin/plugin.json         # root umbrella plugin
+.claude-plugin/marketplace.json    # Claude marketplace
+.cursor-plugin/plugin.json
+.cursor-plugin/marketplace.json    # Cursor marketplace
+.codex-plugin/plugin.json
+.agents/plugins/marketplace.json   # Codex marketplace
+skills/<skill>/SKILL.md            # authored skills are flat under skills/
+skills/superpowers/                # external plugin repository (git submodule)
+  skills/<skill>/SKILL.md
+tests/plugin_integrity.test.ts    # packaging and skill guardrails
 ```
 
-One plugin is a **git submodule** (vendored third-party skills) — don't edit it here. Clone with `--recurse-submodules` (or `git submodule update --init`) or its skills are missing; the integrity tests exclude it.
+Do not edit `skills/superpowers` here. Clone with `--recurse-submodules` or run
+`git submodule update --init` after cloning.
+
+This repo depends only on Bun and TypeScript for authored code and tests.
 
 ## Anatomy of a skill
 
-A skill is a directory with a `SKILL.md` plus, where it needs to act on an external system, a self-contained helper tool and its tests.
+A skill directory contains `SKILL.md` and, when needed, a self-contained helper,
+tests, and a sibling README.
 
-- **`SKILL.md`** — YAML frontmatter (`name`, `description`, `license`) then a Markdown body.
-  - `name`: kebab-case, ≤64 chars, **must equal the directory name**.
-  - `description`: load-bearing — it's the trigger text Claude matches to decide when to invoke the skill, so it enumerates concrete phrasings and URL patterns rather than summarizing. ≤1024 chars.
-  - Body: ≤500 lines (progressive disclosure). Push install/setup and long reference material into a sibling `README.md` so it isn't loaded into context on every use.
-- **Bundled helper tool** (optional): a **stdlib-only** Python script (`urllib`, `argparse`, `tomllib`, …) — no third-party deps — so the skill works the moment its folder is copied to `~/.claude/skills/`. The SKILL.md enforces an **iron rule: never write ad-hoc curl/python to hit the API — use the bundled tool, and extend it if an operation is missing.**
-- **Site-specific cache**: tools auto-discover and cache per-site data in a gitignored `.cache.toml` next to the script — safe to delete, the tool rebuilds it.
-
-Recurring conventions in the mutating tools worth preserving when you extend them:
-- **Single-resource safety** — one resource per invocation; no batching, loops, or `--bulk`/`--keys` flags (refuse them even if asked). Reads chain freely; a read driving a write is confirmed one resource at a time.
-- **Rich-text round-trip** — systems that store rich text as a JSON document format accept Markdown on input and render back to Markdown on output. Extend the converter rather than working around it.
+- `SKILL.md` frontmatter contains `name`, `description`, and `license`.
+- `name` is kebab-case, at most 64 characters, and matches the directory name.
+- `description` contains concrete trigger phrases and URL patterns and is at most 1024 characters.
+- Keep the body within 500 lines; move setup and reference material to a sibling README or `docs/`.
+- Bundled TypeScript helpers run with Bun and have no runtime package dependencies.
+- Mutating tools operate on one resource per invocation; reads may chain freely.
+- Preserve rich-text Markdown round-tripping by extending existing converters.
 
 ## Commands
 
 ```sh
-# Run the repo's own tests (excludes the vendored submodule)
-python3 -m pytest tests/ <plugin>/ -q
-
-# Single file / single test
-python3 -m pytest path/to/test_*.py -q
-python3 -m pytest path/to/test_*.py::ClassName::test_name
+bun test
 ```
 
-`tests/test_plugin_integrity.py` is the guardrail: every plugin `source` must have a matching `.claude-plugin/plugin.json` (name + description identical to the marketplace entry), and every `SKILL.md` frontmatter is validated against the [agentskills.io spec](https://agentskills.io/specification). It also asserts specific README phrasing in places. PyYAML is required for the spec-compliance tests (they skip if absent).
+`bun test` runs packaging guardrails under `tests/` plus skill helper suites under
+`skills/*/tests/`. The integrity tests verify root-only manifests, the two
+marketplace entries, the flat authored layout, and Agent Skills specification
+compliance.
+
+They also run a sensitive-data scan before anything is published. It is built
+from allowlists, not denylists — a denylist of real employer or client names
+would have to spell those names out in a committed file, which is the leak it
+claims to prevent. So it flags absolute home paths, secret-shaped tokens, and
+any email domain or Atlassian site not on a short placeholder allowlist, and it
+derives the machine's username at runtime instead of hardcoding it. To also ban
+project-specific words, list them one per line in `sensitive-terms.local`
+(gitignored) or pass `SENSITIVE_TERMS` as a comma-separated environment
+variable.
+
+## Installation
+
+```
+/plugin install engineer-skills@engineer-skills
+/plugin install superpowers@engineer-skills
+ln -s ~/.config/agentic-engineering/skills/jira-tickets ~/.claude/skills/jira-tickets
+```
 
 ## Editing notes
 
-- Changing a plugin's `name`/`description` means updating **both** the marketplace entry and the plugin's `plugin.json`, or integrity tests fail.
-- Keep new bundled tools dependency-free (stdlib only).
-- Don't edit the submodule plugin.
+- Keep authored skills at `skills/<skill>/SKILL.md` with no per-skill plugin manifests.
+- Keep all three root plugin manifests equivalent and set `"skills": "./skills/"`.
+- Marketplaces list only `engineer-skills` and `superpowers`.
+- Keep bundled tools dependency-free beyond Bun's built-in APIs.
+- Do not edit the Superpowers submodule.

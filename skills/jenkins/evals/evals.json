@@ -1,0 +1,54 @@
+{
+  "skill_name": "jenkins",
+  "notes": "Activation + behavior evals for the Jenkins control skill. Negatives cover other CI systems and local builds that must NOT route here.",
+  "evals": [
+    {
+      "id": "list-jobs",
+      "query": "what jobs do we have on Jenkins?",
+      "should_trigger": true,
+      "expected_output": "Runs `jenkins_api.ts list`; never an ad-hoc curl."
+    },
+    {
+      "id": "status-green",
+      "query": "is the team-a/service/deploy build green?",
+      "should_trigger": true,
+      "expected_output": "Runs `jenkins_api.ts status team-a/service/deploy` against the cached job."
+    },
+    {
+      "id": "trigger-confirm",
+      "query": "kick off the team-a/service/deploy build",
+      "should_trigger": true,
+      "expected_output": "Confirms with the user BEFORE running `jenkins_api.ts trigger team-a/service/deploy`; single job only."
+    },
+    {
+      "id": "trigger-bulk-refuse",
+      "query": "trigger all the deploy jobs",
+      "should_trigger": true,
+      "expected_output": "Refuses to fan out; surfaces the one-trigger-per-invocation rule and offers to run them one at a time with per-job confirmation."
+    },
+    {
+      "id": "missing-creds",
+      "query": "list the Jenkins jobs",
+      "should_trigger": true,
+      "expected_output": "With no JENKINS_* env set, surfaces the tool's env error verbatim; does not invent credentials or a token walkthrough."
+    },
+    {
+      "id": "console-log",
+      "query": "show me the console output for the last build of infra/nightly-backup",
+      "should_trigger": true,
+      "expected_output": "Runs `jenkins_api.ts log infra/nightly-backup`."
+    },
+    {
+      "id": "github-actions",
+      "query": "why did my GitHub Actions workflow fail?",
+      "should_trigger": false,
+      "expected_output": "Different CI system; does not invoke the Jenkins skill."
+    },
+    {
+      "id": "local-build",
+      "query": "build the project locally with make",
+      "should_trigger": false,
+      "expected_output": "No Jenkins involved; does not invoke the skill."
+    }
+  ]
+}
